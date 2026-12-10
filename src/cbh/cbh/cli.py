@@ -653,7 +653,7 @@ TRIAGE_QUESTIONS = [
      ["leaked", "exfiltrated", "rce", "data:", "credential", "session-id", "cookie:",
       "admin email", "production", "oob callback", "interactsh"]),
     ("Q7", "Is this not on the never-submit list?",
-     ["self-xss", "rate-limit only", "click-jacking", "csrf on logout", "missing security headers"]),
+     ["self-xss", "selfxss", "self xss", "click-jacking", "clickjacking", "rate-limit only", "csrf on logout", "missing security headers"]),
 ]
 
 
@@ -671,8 +671,25 @@ def cmd_triage(args: argparse.Namespace) -> int:
     answers = []
     for qid, question, signals in TRIAGE_QUESTIONS:
         # Q7 is INVERTED: presence of a "never-submit" signal = answer is "NO" (kill)
-        hit = any(s.lower() in text for s in signals)
-        if qid == "Q7":
+        # Normalize: strip hyphens and collapse whitespace for signal matching
+        norm_text = " ".join(text.split()).replace("-", "")
+        norm_signals = [s.replace("-", "").strip() for s in signals]
+        hit = any(s.lower() in norm_text for s in norm_signals)
+        # Q3: treat negations as failures before matching positives
+        # If the finding says the asset is out of scope/not in scope/not verified/unverified/unknown asset → Q3=NO
+        if qid == "Q3":
+            negation_patterns = ["out of scope", "not in scope", "not verified", "unverified", "unknown asset"]
+            if any(p in text for p in negation_patterns):
+                answer = "NO — finding says asset is out of scope / not verified"
+                ok = False
+            else:
+                if qid == "Q7":
+                    answer = "NO — finding matches never-submit category" if hit else "YES"
+                    ok = not hit
+                else:
+                    answer = "YES — evidence found" if hit else "NO — no supporting evidence in finding"
+                    ok = hit
+        elif qid == "Q7":
             answer = "NO — finding matches never-submit category" if hit else "YES"
             ok = not hit
         else:

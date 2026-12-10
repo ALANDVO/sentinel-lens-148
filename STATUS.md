@@ -2,11 +2,11 @@
 
 Work in progress; not a release-readiness or successful QA claim.
 
-Version: 1.1.0
+Version: 1.2.0
 
 ## Outstanding findings
 
-Repair this preserved checkpoint. Previous failure: [Errno 21] Is a directory: '/var/lib/alan-portfolio/workspaces/alan/sentinel-lens-148/src/cbh'
+No completed independent review for this checkpoint.
 
 ## Next round
 
