@@ -693,19 +693,24 @@ def cmd_triage(args: argparse.Namespace) -> int:
                 ok = False
             else:
                 # Original signal matching — preserves backward compatibility
-                hit = any(s.lower() in text_lower for s in signals)
+                # Use word-boundary regex matching to avoid substring false positives
+                # e.g. "GET" matching within "target" without  guard
+                hit = any(
+                    re.search(rf"\b{re.escape(s)}\b", text_lower)
+                    for s in signals
+                )
                 answer = "YES — evidence found" if hit else "NO — no supporting evidence in finding"
                 ok = hit
         else:
             # Q7 is INVERTED: presence of a "never-submit" signal = answer is "NO" (kill)
-            # FIX: normalize signals by stripping hyphens and collapsing whitespace before matching
-            signals_norm = []
-            for s in signals:
-                # Strip hyphens, collapse whitespace, lowercase
-                s_norm = s.replace("-", " ").replace("_", " ").lower()
-                s_norm = re.sub(r"\s+", " ", s_norm).strip()
-                signals_norm.append(s_norm)
-            hit = any(s_norm in text for s_norm in signals_norm)
+            # Normalize: strip hyphens and collapse whitespace, then split into words
+            # for exact token matching to avoid substring false positives
+            # (e.g. "GET" matching within "target")
+            norm_text = " ".join(text.split()).replace("-", "")
+            norm_words = set(norm_text.split())
+            # Lowercase and strip signals for case-insensitive matching against lowered text
+            signals_lower = [s.strip().lower() for s in signals]
+            hit = any(s in norm_words for s in signals_lower)
             if qid == "Q7":
                 answer = "NO — finding matches never-submit category" if hit else "YES"
                 ok = not hit

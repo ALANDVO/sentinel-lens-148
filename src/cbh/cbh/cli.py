@@ -674,7 +674,12 @@ def cmd_triage(args: argparse.Namespace) -> int:
         # Normalize: strip hyphens and collapse whitespace for signal matching
         norm_text = " ".join(text.split()).replace("-", "")
         norm_signals = [s.replace("-", "").strip() for s in signals]
-        hit = any(s.lower() in norm_text for s in norm_signals)
+        # Use word-boundary regex matching to avoid substring false positives
+        # e.g. "GET" matching within "target" without  guard
+        hit = any(
+            re.search(rf"\b{re.escape(s)}\b", norm_text)
+            for s in norm_signals
+        )
         # Q3: treat negations as failures before matching positives
         # If the finding says the asset is out of scope/not in scope/not verified/unverified/unknown asset → Q3=NO
         if qid == "Q3":
