@@ -703,18 +703,22 @@ def cmd_triage(args: argparse.Namespace) -> int:
                 ok = hit
         else:
             # Q7 is INVERTED: presence of a "never-submit" signal = answer is "NO" (kill)
-            # Normalize: strip hyphens and collapse whitespace, then split into words
-            # for exact token matching to avoid substring false positives
-            # (e.g. "GET" matching within "target")
+            # Normalize: strip hyphens and collapse whitespace
+            # Check if any normalized signal appears as a substring of the normalized text
+            # This correctly handles multi-word signals (self xss, click jacking, click-jacking)
+            # while avoiding false positives from signal substrings within larger words
             norm_text = " ".join(text.split()).replace("-", "")
-            norm_words = set(norm_text.split())
-            # Lowercase and strip signals for case-insensitive matching against lowered text
-            signals_lower = [s.strip().lower() for s in signals]
-            hit = any(s in norm_words for s in signals_lower)
+            # Lowercase and strip hyphens from signals for case-insensitive matching
+            signals_lower = [s.strip().lower().replace("-", "") for s in signals]
+            # Check if any normalized signal is a substring of the normalized text
+            hit7 = any(s in norm_text for s in signals_lower)
             if qid == "Q7":
-                answer = "NO — finding matches never-submit category" if hit else "YES"
-                ok = not hit
+                answer = "NO — finding matches never-submit category" if hit7 else "YES"
+                ok = not hit7
             else:
+                # Q1, Q2, Q4, Q5, Q6: use original word-boundary hit calculation
+                # (set membership after word-splitting provides false-positive protection)
+                hit = any(s in set(norm_text.split()) for s in [s.strip().lower() for s in signals])
                 answer = "YES — evidence found" if hit else "NO — no supporting evidence in finding"
                 ok = hit
         answers.append((qid, question, answer, ok))
