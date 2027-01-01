@@ -649,7 +649,7 @@ TRIAGE_QUESTIONS = [
     # FIX: Negations (out of scope / not verified / unknown asset) → Q3=NO checked in matching logic.
     # Original signals preserved for positive matching.
     ("Q3", "Is the asset in scope?",
-     ["scope", "in-scope", "in scope", "target:", "asset:"]),
+     ["in-scope", "in scope", "target:", "asset:"]),
     # Q4: Does it work without privileged access an attacker can't get?
     ("Q4", "Does it work without privileged access an attacker can't get?",
      ["attacker", "unauthenticated", "user-role", "low-priv", "any user", "session"]),
